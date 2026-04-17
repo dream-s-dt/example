@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>用户数据查询系统</title>
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #eef1f5;
+            color: #333;
+        }
+
+        .navbar {
+            background: linear-gradient(90deg, #4a90e2, #357abd);
+            color: white;
+            padding: 16px;
+            text-align: center;
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 14px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+            margin-bottom: 25px;
+        }
+
+        h2 {
+            text-align: center;
+            margin-top: 0;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .search-header {
+            display: flex;
+            justify-content: space-between;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e5e7eb;
+            color: #34495e;
+        }
+
+        .search-box {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 18px;
+        }
+
+        .search-box input,
+        .search-box select {
+            padding: 10px 12px;
+            min-width: 180px;
+            border: 1px solid #d0d7de;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #fafbfc;
+            transition: all 0.2s;
+        }
+
+        .search-box input:focus,
+        .search-box select:focus {
+            border-color: #4a90e2;
+            box-shadow: 0 0 4px rgba(74,144,226,0.4);
+            background: white;
+        }
+
+        .search-actions {
+            margin-top: 15px;
+        }
+
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: 0.2s;
+        }
+
+        .btn-primary {
+            background: #4a90e2;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #357abd;
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 18px;
+            font-size: 14px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 14px 10px;
+            text-align: center;
+            border-bottom: 1px solid #eef0f3;
+        }
+
+        th {
+            background: #f7f9fb;
+            font-weight: 600;
+            color: #34495e;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        tr:hover td {
+            background: #f2f6fc;
+        }
+
+        .pagination {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .pagination button {
+            padding: 10px 16px;
+            margin: 0 6px;
+            background: #4a90e2;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+
+        .pagination button:hover {
+            background: #357abd;
+        }
+
+        .pagination button:disabled {
+            background: #cbd3da;
+            cursor: not-allowed;
+        }
+
+        #noData {
+            display: none;
+            text-align: center;
+            padding: 40px 0;
+            color: #666;
+            font-size: 16px;
+        }
+
+        #noData div {
+            display: inline-block;
+            padding: 20px 40px;
+            background: #f7f9fb;
+            border-radius: 12px;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="navbar">用户数据查询系统</div>
+
+<div class="container">
+
+    <!-- 查询 + 表格 -->
+    <div class="card">
+        <h2>用户数据（多条件 + 分页）</h2>
+
+        <div class="search-header" onclick="toggleSearch()">
+            <span>查询条件</span>
+            <span id="searchToggleText">收起 ▲</span>
+        </div>
+
+        <div id="searchBox" class="search-box">
+            <input type="text" id="name" placeholder="姓名">
+            <input type="number" id="ageMin" placeholder="最小年龄">
+            <input type="number" id="ageMax" placeholder="最大年龄">
+
+            <select id="gender">
+                <option value="">性别（全部）</option>
+                <option value="男">男</option>
+                <option value="女">女</option>
+            </select>
+
+            <select id="status">
+                <option value="">状态（全部）</option>
+                <option value="正常">正常</option>
+                <option value="禁用">禁用</option>
+            </select>
+
+            <input type="date" id="dateStart">
+            <input type="date" id="dateEnd">
+        </div>
+
+        <div class="search-actions">
+            <button class="btn btn-primary" onclick="loadData(1)">查询</button>
+            <button class="btn btn-secondary" onclick="resetQuery()">重置</button>
+        </div>
+
+        <table id="userTable">
+            <thead>
+                <tr>
+                    <th onclick="changeSort('id')">ID</th>
+                    <th onclick="changeSort('name')">姓名</th>
+                    <th onclick="changeSort('age')">年龄</th>
+                    <th onclick="changeSort('gender')">性别</th>
+                    <th onclick="changeSort('status')">状态</th>
+                    <th onclick="changeSort('registerDate')">注册日期</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+
+        <div id="noData">
+            <div>暂无数据</div>
+        </div>
+
+        <div class="pagination">
+            <button id="prevBtn" onclick="prevPage()">上一页</button>
+            <span id="pageInfo"></span>
+            <button id="nextBtn" onclick="nextPage()">下一页</button>
+        </div>
+    </div>
+
+    <!-- 图表区域 -->
+    <div class="card">
+        <h2>数据图表</h2>
+
+        <div class="search-box">
+            <!-- 图表统计维度 -->
+            <select id="chartDataType">
+                <option value="age">按年龄统计</option>
+                <option value="gender">按性别统计</option>
+                <option value="status">按状态统计</option>
+            </select>
+
+            <!-- 图表类型 -->
+            <select id="chartStyle">
+                <option value="bar">柱状图</option>
+                <option value="line">折线图</option>
+                <option value="pie">饼图</option>
+                <option value="doughnut">环形图</option>
+                <option value="radar">雷达图</option>
+            </select>
+
+            <button class="btn btn-primary" onclick="loadChart()">生成图表</button>
+        </div>
+
+        <div style="margin-top:20px;">
+            <canvas id="chartCanvas" height="120"></canvas>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let currentPage = 1;
+    const pageSize = 5;
+    let totalPages = 1;
+    let sortField = "";
+    let sortOrder = "";
+    let chartInstance = null;
+
+    function toggleSearch() {
+        const box = document.getElementById("searchBox");
+        const text = document.getElementById("searchToggleText");
+        if (box.style.display === "none") {
+            box.style.display = "flex";
+            text.innerText = "收起 ▲";
+        } else {
+            box.style.display = "none";
+            text.innerText = "展开 ▼";
+        }
+    }
+
+    function resetQuery() {
+        document.querySelectorAll("#searchBox input, #searchBox select").forEach(el => el.value = "");
+        sortField = "";
+        sortOrder = "";
+    }
+
+    function changeSort(field) {
+        if (sortField === field) {
+            sortOrder = sortOrder === "asc" ? "desc" : "asc";
+        } else {
+            sortField = field;
+            sortOrder = "asc";
+        }
+        loadData(1);
+    }
+
+    async function loadData(page) {
+        currentPage = page;
+
+        const params = new URLSearchParams({
+            page,
+            pageSize,
+            name: name.value,
+            ageMin: ageMin.value,
+            ageMax: ageMax.value,
+            gender: gender.value,
+            status: status.value,
+            dateStart: dateStart.value,
+            dateEnd: dateEnd.value,
+            sortField,
+            sortOrder
+        });
+
+        const res = await fetch("/api/users?" + params.toString());
+        const data = await res.json();
+
+        renderTable(data.items || []);
+        totalPages = data.totalPages || 1;
+
+        pageInfo.innerText = `第 ${currentPage} 页 / 共 ${totalPages} 页`;
+        prevBtn.disabled = currentPage <= 1;
+        nextBtn.disabled = currentPage >= totalPages;
+    }
+
+    function renderTable(items) {
+        const tbody = document.querySelector("#userTable tbody");
+        const table = document.querySelector("#userTable");
+        const noData = document.getElementById("noData");
+
+        if (!items || items.length === 0) {
+            table.style.display = "none";
+            noData.style.display = "block";
+            return;
+        }
+
+        table.style.display = "table";
+        noData.style.display = "none";
+
+        tbody.innerHTML = "";
+        items.forEach(u => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>${u.id}</td>
+                    <td>${u.name}</td>
+                    <td>${u.age}</td>
+                    <td>${u.gender}</td>
+                    <td>${u.status}</td>
+                    <td>${u.registerDate}</td>
+                </tr>
+            `;
+        });
+    }
+
+    function prevPage() { if (currentPage > 1) loadData(currentPage - 1); }
+    function nextPage() { if (currentPage < totalPages) loadData(currentPage + 1); }
+
+    // 图表点击 → 表格联动
+    function chartClickEvent(event, elements) {
+        if (!elements.length) return;
+
+        const chart = elements[0];
+        const label = chart.chart.data.labels[chart.index];
+        const dataType = document.getElementById("chartDataType").value;
+
+        resetQuery();
+
+        if (dataType === "gender") {
+            gender.value = label;
+        }
+        else if (dataType === "status") {
+            status.value = label;
+        }
+        else if (dataType === "age") {
+            if (label === "20岁以下") {
+                ageMin.value = 0;
+                ageMax.value = 19;
+            } else if (label === "20-30") {
+                ageMin.value = 20;
+                ageMax.value = 30;
+            } else if (label === "30-40") {
+                ageMin.value = 30;
+                ageMax.value = 40;
+            } else if (label === "40以上") {
+                ageMin.value = 40;
+                ageMax.value = 200;
+            }
+        }
+
+        loadData(1);
+    }
+
+    // 图表加载
+    async function loadChart() {
+        const dataType = document.getElementById("chartDataType").value;
+        const chartStyle = document.getElementById("chartStyle").value;
+
+        const res = await fetch("/api/chart?" + new URLSearchParams({ type: dataType }));
+        const data = await res.json();
+
+        const labels = data.labels;
+        const values = data.values;
+
+        const ctx = document.getElementById("chartCanvas").getContext("2d");
+
+        if (chartInstance) {
+            chartInstance.destroy();
+        }
+
+        chartInstance = new Chart(ctx, {
+            type: chartStyle,
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "统计结果",
+                    data: values,
+                    backgroundColor: [
+                        "rgba(74,144,226,0.6)",
+                        "rgba(255,159,64,0.6)",
+                        "rgba(75,192,192,0.6)",
+                        "rgba(153,102,255,0.6)",
+                        "rgba(255,205,86,0.6)"
+                    ],
+                    borderColor: "rgba(74,144,226,1)",
+                    borderWidth: 2,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                onClick: chartClickEvent,
+                scales: chartStyle === "pie" || chartStyle === "doughnut" ? {} : {
+                    y: { beginAtZero: true }
+                }
+            }
+        });
+    }
+
+    loadData(1);
+</script>
+
+</body>
+</html>
